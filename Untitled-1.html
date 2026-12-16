@@ -1,0 +1,1035 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Island Battle</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #101713;
+    color: white;
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+}
+
+button {
+    border: 1px solid #536c50;
+    background: #263c2b;
+    color: white;
+    padding: 13px 22px;
+    border-radius: 7px;
+    font-size: 15px;
+    cursor: pointer;
+    margin: 5px;
+}
+
+button:hover {
+    background: #476d3e;
+}
+
+h1 {
+    color: #b6e68a;
+    font-size: 48px;
+    letter-spacing: 3px;
+    text-shadow: 0 3px 15px #172b14;
+}
+
+h2 {
+    color: #b6e68a;
+    margin-bottom: 15px;
+}
+
+#menu {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+    linear-gradient(#101713b8,#101713e8),
+    repeating-linear-gradient(45deg,#263a29 0px,#263a29 20px,#304331 20px,#304331 40px);
+    z-index: 5;
+    text-align: center;
+}
+
+.panel {
+    background: #18251e;
+    border: 2px solid #59784b;
+    padding: 30px;
+    border-radius: 15px;
+    width: min(440px, 92vw);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.panel p {
+    color: #b9c9b8;
+    margin: 12px;
+}
+
+.menu-buttons {
+    display: flex;
+    flex-direction: column;
+    margin-top: 20px;
+}
+
+.menu-buttons button {
+    padding: 15px;
+    font-weight: bold;
+}
+
+.option {
+    display: block;
+    width: 100%;
+    margin: 8px 0;
+}
+
+#game {
+    display: none;
+    width: 100vw;
+    height: 100dvh;
+    position: relative;
+    background: #354c32;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+}
+
+#hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    gap: 8px;
+}
+
+.hudbox {
+    background: #101a16e8;
+    border: 1px solid #77936a;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+#healthbar {
+    width: 130px;
+    height: 9px;
+    background: #4a2828;
+    margin-top: 5px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#healthfill {
+    width: 100%;
+    height: 100%;
+    background: #80d75e;
+}
+
+#back {
+    pointer-events: auto;
+}
+
+#mobileControls {
+    display: none;
+    position: absolute;
+    bottom: 20px;
+    left: 15px;
+    right: 15px;
+    justify-content: space-between;
+    align-items: end;
+    pointer-events: none;
+}
+
+#stick {
+    width: 115px;
+    height: 115px;
+    border-radius: 50%;
+    background: #ffffff25;
+    border: 2px solid #ffffff70;
+    position: relative;
+    pointer-events: auto;
+    touch-action: none;
+}
+
+#knob {
+    width: 45px;
+    height: 45px;
+    background: #b8dba0cc;
+    border-radius: 50%;
+    position: absolute;
+    left: 33px;
+    top: 33px;
+}
+
+#fireButton {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: #a63e36dd;
+    border: 2px solid #ffaaa0;
+    font-weight: bold;
+    pointer-events: auto;
+    touch-action: none;
+}
+
+#gameOver {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: #08100edb;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 4;
+}
+
+#gameOver .panel {
+    width: min(400px,90vw);
+}
+
+.small {
+    color: #9eae9d;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+@media (pointer: coarse) {
+    #mobileControls {
+        display: flex;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="menu">
+    <div class="panel">
+        <h1>ISLAND<br>BATTLE</h1>
+        <p>OFFLINE MILITARY ARCADE</p>
+        <h2 id="menuCoins">🪙 0 Coins</h2>
+
+        <div class="menu-buttons">
+            <button onclick="startGame()">▶ PLAY</button>
+            <button onclick="weaponMenu()">⚡ WEAPON SELECTION</button>
+            <button onclick="shopMenu()">🛒 SHOP</button>
+            <button onclick="settingsMenu()">⚙ SETTINGS</button>
+        </div>
+
+        <p class="small">Version 1.0 | Offline game</p>
+    </div>
+</div>
+
+<div id="game">
+    <canvas id="canvas" width="1200" height="675"></canvas>
+
+    <div id="hud">
+        <div class="hudbox">
+            <b>❤️ HEALTH</b>
+            <div id="healthbar">
+                <div id="healthfill"></div>
+            </div>
+            <span id="healthText">100 HP</span>
+        </div>
+
+        <div class="hudbox">
+            <b>🏝️ ISLAND BATTLE</b><br>
+            Enemies: <span id="enemyCount">15</span><br>
+            Coins: <span id="gameCoins">0</span>
+        </div>
+
+        <div class="hudbox">
+            <button id="back" onclick="leaveGame()">MENU</button>
+        </div>
+    </div>
+
+    <div id="mobileControls">
+        <div id="stick">
+            <div id="knob"></div>
+        </div>
+        <button id="fireButton">FIRE</button>
+    </div>
+
+    <div id="gameOver">
+        <div class="panel">
+            <h1 id="resultTitle">VICTORY!</h1>
+            <p id="resultText"></p>
+            <button onclick="returnMenu()">MAIN MENU</button>
+            <button onclick="startGame()">PLAY AGAIN</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const W = canvas.width;
+const H = canvas.height;
+
+let coins = Number(localStorage.getItem("ib_coins")) || 0;
+let selectedWeapon = localStorage.getItem("ib_weapon") || "Pulse";
+let selectedSkin = localStorage.getItem("ib_skin") || "Green";
+let soundEnabled = localStorage.getItem("ib_sound") !== "false";
+
+let playing = false;
+let finished = false;
+let player;
+let enemies = [];
+let bullets = [];
+let enemyBullets = [];
+let decorations = [];
+let keys = {};
+let eliminated = 0;
+let lastShot = 0;
+let enemyTimer = 0;
+let gameTime = 0;
+let joystick = {x:0,y:0};
+let mobileFiring = false;
+let aim = {x:900,y:330};
+let camera = {x:0,y:0};
+let lastFrame = 0;
+
+const weapons = {
+    Pulse: {
+        damage: 25,
+        cooldown: 300,
+        speed: 10,
+        count: 1,
+        spread: 0.03
+    },
+    Burst: {
+        damage: 12,
+        cooldown: 450,
+        speed: 11,
+        count: 3,
+        spread: 0.16
+    },
+    Scatter: {
+        damage: 9,
+        cooldown: 650,
+        speed: 8,
+        count: 6,
+        spread: 0.48
+    },
+    Precision: {
+        damage: 55,
+        cooldown: 850,
+        speed: 16,
+        count: 1,
+        spread: 0.01
+    }
+};
+
+function save() {
+    localStorage.setItem("ib_coins", coins);
+    localStorage.setItem("ib_weapon", selectedWeapon);
+    localStorage.setItem("ib_skin", selectedSkin);
+    localStorage.setItem("ib_sound", soundEnabled);
+}
+
+function updateCoins() {
+    document.getElementById("menuCoins").textContent =
+        "🪙 " + coins + " Coins";
+}
+
+function showPanel(html) {
+    document.getElementById("menu").style.display = "flex";
+    document.getElementById("game").style.display = "none";
+    document.querySelector("#menu .panel").innerHTML = html;
+    updateCoins();
+}
+
+function mainMenu() {
+    showPanel(`
+        <h1>ISLAND<br>BATTLE</h1>
+        <p>OFFLINE MILITARY ARCADE</p>
+        <h2>🪙 ${coins} Coins</h2>
+        <div class="menu-buttons">
+            <button onclick="startGame()">▶ PLAY</button>
+            <button onclick="weaponMenu()">⚡ WEAPON SELECTION</button>
+            <button onclick="shopMenu()">🛒 SHOP</button>
+            <button onclick="settingsMenu()">⚙ SETTINGS</button>
+        </div>
+        <p class="small">Version 1.0 | Offline game</p>
+    `);
+}
+
+function weaponMenu() {
+    let html = `
+        <h2>WEAPON SELECTION</h2>
+        <p>Choose your arcade energy weapon.</p>
+    `;
+
+    for (let name of Object.keys(weapons)) {
+        html += `
+        <button class="option"
+        onclick="chooseWeapon('${name}')">
+        ${selectedWeapon === name ? "✅ " : ""}
+        ${name} ${selectedWeapon === name ? "(SELECTED)" : ""}
+        </button>`;
+    }
+
+    html += `<button onclick="mainMenu()">BACK</button>`;
+    showPanel(html);
+}
+
+function chooseWeapon(name) {
+    selectedWeapon = name;
+    save();
+    weaponMenu();
+}
+
+function shopMenu() {
+    let html = `
+        <h2>CHARACTER SHOP</h2>
+        <p>Coins: 🪙 ${coins}</p>
+        <p>Purchase character colours.</p>
+    `;
+
+    const skins = [
+        ["Green",0],
+        ["Blue",150],
+        ["Red",250],
+        ["Gold",500],
+        ["Purple",750]
+    ];
+
+    skins.forEach(([name,price]) => {
+        let owned = name === "Green" ||
+            localStorage.getItem("ib_skin_" + name) === "true";
+
+        html += `
+        <button class="option"
+        onclick="buySkin('${name}',${price})">
+        ${selectedSkin === name ? "✅ " : ""}
+        ${name} Character - ${price === 0 ? "FREE" : price + " Coins"}
+        ${owned ? "(OWNED)" : ""}
+        </button>`;
+    });
+
+    html += `<button onclick="mainMenu()">BACK</button>`;
+    showPanel(html);
+}
+
+function buySkin(name,price) {
+    let owned = name === "Green" ||
+        localStorage.getItem("ib_skin_" + name) === "true";
+
+    if (!owned) {
+        if (coins < price) {
+            alert("Not enough coins!");
+            return;
+        }
+
+        coins -= price;
+        localStorage.setItem("ib_skin_" + name,"true");
+    }
+
+    selectedSkin = name;
+    save();
+    shopMenu();
+}
+
+function settingsMenu() {
+    showPanel(`
+        <h2>SETTINGS</h2>
+        <p>Sound: ${soundEnabled ? "ON" : "OFF"}</p>
+        <button class="option"
+        onclick="soundEnabled=!soundEnabled;save();settingsMenu()">
+        TOGGLE SOUND
+        </button>
+        <p>Keyboard controls:</p>
+        <p>W A S D / Arrow keys = Move</p>
+        <p>Mouse = Aim</p>
+        <p>Click / SPACE = Fire</p>
+        <button onclick="mainMenu()">BACK</button>
+    `);
+}
+
+// GAME WORLD
+
+const WORLD_W = 1800;
+const WORLD_H = 1200;
+
+function makeWorld() {
+    decorations = [];
+
+    for (let i=0;i<100;i++) {
+        decorations.push({
+            x:Math.random()*WORLD_W,
+            y:Math.random()*WORLD_H,
+            type:Math.floor(Math.random()*4),
+            size:20+Math.random()*25
+        });
+    }
+}
+
+function createPlayer() {
+    player = {
+        x:WORLD_W/2,
+        y:WORLD_H/2,
+        hp:100,
+        speed:3.6,
+        radius:15,
+        angle:0,
+        color:{
+            Green:"#8ab56d",
+            Blue:"#659ad8",
+            Red:"#d16a60",
+            Gold:"#e3bd57",
+            Purple:"#a77ad4"
+        }[selectedSkin]
+    };
+}
+
+function createEnemies() {
+    enemies = [];
+
+    for (let i=0;i<15;i++) {
+        let angle = i/15*Math.PI*2;
+
+        enemies.push({
+            x:WORLD_W/2 + Math.cos(angle)*500,
+            y:WORLD_H/2 + Math.sin(angle)*350,
+            hp:100,
+            radius:14,
+            speed:0.65+Math.random()*0.35,
+            shootTimer:Math.random()*1500,
+            color:"#cb6257"
+        });
+    }
+}
+
+function startGame() {
+    createPlayer();
+    createEnemies();
+    makeWorld();
+
+    bullets = [];
+    enemyBullets = [];
+    eliminated = 0;
+    gameTime = 0;
+    finished = false;
+    playing = true;
+
+    document.getElementById("menu").style.display="none";
+    document.getElementById("game").style.display="block";
+    document.getElementById("gameOver").style.display="none";
+
+    updateHUD();
+
+    lastFrame = performance.now();
+    requestAnimationFrame(loop);
+}
+
+function updateHUD() {
+    if (!player) return;
+
+    document.getElementById("healthText").textContent =
+        Math.max(0,Math.ceil(player.hp)) + " HP";
+
+    document.getElementById("healthfill").style.width =
+        Math.max(0,player.hp) + "%";
+
+    document.getElementById("enemyCount").textContent =
+        enemies.length;
+
+    document.getElementById("gameCoins").textContent = coins;
+}
+
+// PLAYER CONTROLS
+
+window.addEventListener("keydown",e=>{
+    keys[e.key.toLowerCase()] = true;
+
+    if (e.key === " ") e.preventDefault();
+});
+
+window.addEventListener("keyup",e=>{
+    keys[e.key.toLowerCase()] = false;
+});
+
+canvas.addEventListener("mousemove",e=>{
+    const rect=canvas.getBoundingClientRect();
+    aim.x=(e.clientX-rect.left)*W/rect.width;
+    aim.y=(e.clientY-rect.top)*H/rect.height;
+});
+
+canvas.addEventListener("mousedown",()=>{
+    if (playing) shoot();
+});
+
+window.addEventListener("mouseup",()=>{});
+
+canvas.addEventListener("touchstart",e=>{
+    const t=e.touches[0];
+    const rect=canvas.getBoundingClientRect();
+
+    aim.x=(t.clientX-rect.left)*W/rect.width;
+    aim.y=(t.clientY-rect.top)*H/rect.height;
+},{passive:true});
+
+const stick=document.getElementById("stick");
+const knob=document.getElementById("knob");
+
+let stickPointer=null;
+
+stick.addEventListener("pointerdown",e=>{
+    stickPointer=e.pointerId;
+    stick.setPointerCapture(e.pointerId);
+    moveStick(e);
+});
+
+stick.addEventListener("pointermove",e=>{
+    if (stickPointer===e.pointerId) moveStick(e);
+});
+
+function moveStick(e) {
+    const rect=stick.getBoundingClientRect();
+    let dx=e.clientX-(rect.left+rect.width/2);
+    let dy=e.clientY-(rect.top+rect.height/2);
+
+    let distance=Math.hypot(dx,dy);
+    let max=35;
+
+    if (distance>max) {
+        dx=dx/distance*max;
+        dy=dy/distance*max;
+    }
+
+    joystick.x=dx/max;
+    joystick.y=dy/max;
+
+    knob.style.left=(33+dx)+"px";
+    knob.style.top=(33+dy)+"px";
+}
+
+function resetStick() {
+    stickPointer=null;
+    joystick.x=0;
+    joystick.y=0;
+    knob.style.left="33px";
+    knob.style.top="33px";
+}
+
+stick.addEventListener("pointerup",resetStick);
+stick.addEventListener("pointercancel",resetStick);
+
+const fireButton=document.getElementById("fireButton");
+
+fireButton.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    mobileFiring=true;
+    shoot();
+});
+
+fireButton.addEventListener("pointerup",()=>mobileFiring=false);
+fireButton.addEventListener("pointercancel",()=>mobileFiring=false);
+
+// GAME ACTIONS
+
+function shoot() {
+    if (!playing || !player || finished) return;
+
+    let now=performance.now();
+    let weapon=weapons[selectedWeapon];
+
+    if (now-lastShot<weapon.cooldown) return;
+
+    lastShot=now;
+
+    let angle=player.angle;
+
+    for (let i=0;i<weapon.count;i++) {
+        let a=angle+(Math.random()-0.5)*weapon.spread;
+
+        bullets.push({
+            x:player.x+Math.cos(a)*20,
+            y:player.y+Math.sin(a)*20,
+            vx:Math.cos(a)*weapon.speed,
+            vy:Math.sin(a)*weapon.speed,
+            damage:weapon.damage,
+            life:100
+        });
+    }
+}
+
+function damagePlayer(amount) {
+    if (!playing) return;
+
+    player.hp-=amount;
+
+    if (player.hp<=0) {
+        player.hp=0;
+        endGame(false);
+    }
+}
+
+function endGame(victory) {
+    if (finished) return;
+
+    finished=true;
+    playing=false;
+
+    if (victory) {
+        coins+=1000;
+    }
+
+    save();
+
+    document.getElementById("gameOver").style.display="flex";
+
+    document.getElementById("resultTitle").textContent =
+        victory ? "🏆 VICTORY!" : "DEFEAT";
+
+    document.getElementById("resultText").textContent =
+        victory
+        ? "All 15 opponents eliminated! You earned 1,000 coins."
+        : "Your character has run out of health. Try again!";
+
+    updateCoins();
+}
+
+function leaveGame() {
+    if (playing) {
+        playing=false;
+        mainMenu();
+    }
+}
+
+function returnMenu() {
+    playing=false;
+    finished=false;
+    document.getElementById("gameOver").style.display="none";
+    mainMenu();
+}
+
+// DRAWING
+
+function drawBase() {
+    ctx.fillStyle="#68764b";
+    ctx.fillRect(0,0,WORLD_W,WORLD_H);
+
+    // Ground pattern
+    for (let x=0;x<WORLD_W;x+=90) {
+        for (let y=0;y<WORLD_H;y+=90) {
+            ctx.fillStyle=((x+y)/90)%2===0 ? "#71804e":"#697849";
+            ctx.fillRect(x,y,90,90);
+        }
+    }
+
+    // Main roads
+    ctx.fillStyle="#a49a77";
+    ctx.fillRect(0,500,WORLD_W,100);
+    ctx.fillRect(850,0,100, WORLD_H);
+
+    // Buildings
+    const buildings=[
+        [180,150,180,120],
+        [1150,150,220,130],
+        [180,850,230,150],
+        [1200,850,190,130],
+        [740,160,140,110],
+        [740,950,150,110]
+    ];
+
+    buildings.forEach(([x,y,w,h])=>{
+        ctx.fillStyle="#b3a78a";
+        ctx.fillRect(x,y,w,h);
+        ctx.fillStyle="#53634c";
+        ctx.fillRect(x+8,y+8,w-16,h-16);
+        ctx.fillStyle="#364a38";
+        ctx.fillRect(x+w/2-20,y+h/2-12,40,24);
+    });
+
+    // Decorative objects
+    decorations.forEach(d=>{
+        ctx.beginPath();
+
+        if(d.type===0) {
+            ctx.fillStyle="#294f32";
+            ctx.arc(d.x,d.y,d.size,0,Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle="#506b38";
+            ctx.arc(d.x-5,d.y-5,d.size*.6,0,Math.PI*2);
+            ctx.fill();
+        } else if(d.type===1) {
+            ctx.fillStyle="#a09a80";
+            ctx.fillRect(d.x,d.y,d.size*1.4,d.size*.8);
+        } else if(d.type===2) {
+            ctx.fillStyle="#485b43";
+            ctx.fillRect(d.x,d.y,d.size,d.size);
+        } else {
+            ctx.fillStyle="#b6a77e";
+            ctx.fillRect(d.x,d.y,d.size*1.2,5);
+        }
+    });
+
+    // Map boundary
+    ctx.strokeStyle="#d2c49a";
+    ctx.lineWidth=12;
+    ctx.strokeRect(0,0,WORLD_W,WORLD_H);
+}
+
+function drawCharacter(x,y,color,angle,isEnemy=false) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(angle);
+
+    // Shadow
+    ctx.fillStyle="#17221870";
+    ctx.beginPath();
+    ctx.ellipse(2,7,17,11,0,0,Math.PI*2);
+    ctx.fill();
+
+    // Character body
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.arc(0,0,14,0,Math.PI*2);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle=isEnemy?"#dba78b":"#e6c19a";
+    ctx.beginPath();
+    ctx.arc(3,-9,7,0,Math.PI*2);
+    ctx.fill();
+
+    // Direction indicator
+    ctx.fillStyle="#242d27";
+    ctx.fillRect(7,-4,18,8);
+
+    ctx.restore();
+}
+
+function drawHealthBar(x,y,hp) {
+    ctx.fillStyle="#311f1d";
+    ctx.fillRect(x-16,y-24,32,5);
+
+    ctx.fillStyle="#78d45b";
+    ctx.fillRect(x-16,y-24,32*Math.max(0,hp/100),5);
+}
+
+function render() {
+    if (!player) return;
+
+    ctx.clearRect(0,0,W,H);
+
+    camera.x=Math.max(0,Math.min(WORLD_W-W,player.x-W/2));
+    camera.y=Math.max(0,Math.min(WORLD_H-H,player.y-H/2));
+
+    ctx.save();
+    ctx.translate(-camera.x,-camera.y);
+
+    drawBase();
+
+    // Player bullets
+    bullets.forEach(b=>{
+        ctx.fillStyle="#a5f4ff";
+        ctx.beginPath();
+        ctx.arc(b.x,b.y,5,0,Math.PI*2);
+        ctx.fill();
+    });
+
+    // Enemy energy projectiles
+    enemyBullets.forEach(b=>{
+        ctx.fillStyle="#ff9a79";
+        ctx.beginPath();
+        ctx.arc(b.x,b.y,5,0,Math.PI*2);
+        ctx.fill();
+    });
+
+    // Enemies
+    enemies.forEach(e=>{
+        drawCharacter(e.x,e.y,e.color,player.angle,true);
+        drawHealthBar(e.x,e.y,e.hp);
+    });
+
+    // Player
+    drawCharacter(player.x,player.y,player.color,player.angle);
+
+    ctx.restore();
+}
+
+// GAME UPDATE
+
+function update(dt) {
+    if (!playing || finished) return;
+
+    gameTime+=dt;
+
+    let mx=0,my=0;
+
+    if (keys["w"]||keys["arrowup"]) my--;
+    if (keys["s"]||keys["arrowdown"]) my++;
+    if (keys["a"]||keys["arrowleft"]) mx--;
+    if (keys["d"]||keys["arrowright"]) mx++;
+
+    mx+=joystick.x;
+    my+=joystick.y;
+
+    let length=Math.hypot(mx,my);
+
+    if (length>1) {
+        mx/=length;
+        my/=length;
+    }
+
+    player.x+=mx*player.speed*dt*60;
+    player.y+=my*player.speed*dt*60;
+
+    player.x=Math.max(20,Math.min(WORLD_W-20,player.x));
+    player.y=Math.max(20,Math.min(WORLD_H-20,player.y));
+
+    let worldAimX=aim.x+camera.x;
+    let worldAimY=aim.y+camera.y;
+
+    // Aim toward cursor; when idle on mobile, target nearest enemy
+    if (enemies.length>0 && window.matchMedia("(pointer: coarse)").matches) {
+        let nearest=enemies.reduce((a,b)=>
+            Math.hypot(a.x-player.x,a.y-player.y)<
+            Math.hypot(b.x-player.x,b.y-player.y)?a:b
+        );
+        worldAimX=nearest.x;
+        worldAimY=nearest.y;
+    }
+
+    player.angle=Math.atan2(
+        worldAimY-player.y,
+        worldAimX-player.x
+    );
+
+    if (keys[" "]||mobileFiring) shoot();
+
+    // Player projectiles
+    bullets.forEach(b=>{
+        b.x+=b.vx*dt*60;
+        b.y+=b.vy*dt*60;
+        b.life-=dt*60;
+
+        enemies.forEach(e=>{
+            if (e.hp<=0) return;
+
+            if (Math.hypot(e.x-b.x,e.y-b.y)<e.radius+5) {
+                e.hp-=b.damage;
+                b.life=0;
+            }
+        });
+    });
+
+    bullets=bullets.filter(b=>
+        b.life>0 &&
+        b.x>=0 && b.y>=0 &&
+        b.x<=WORLD_W && b.y<=WORLD_H
+    );
+
+    // Enemy computer AI
+    enemies.forEach(e=>{
+        let dx=player.x-e.x;
+        let dy=player.y-e.y;
+        let distance=Math.hypot(dx,dy);
+
+        if (distance>0) {
+            let speed=e.speed*dt*60;
+
+            if (distance>180) {
+                e.x+=dx/distance*speed;
+                e.y+=dy/distance*speed;
+            } else if (distance<115) {
+                e.x-=dx/distance*speed*.35;
+                e.y-=dy/distance*speed*.35;
+            }
+        }
+
+        e.shootTimer-=dt*1000;
+
+        if (e.shootTimer<=0 && distance<550) {
+            let angle=Math.atan2(dy,dx);
+
+            enemyBullets.push({
+                x:e.x,
+                y:e.y,
+                vx:Math.cos(angle)*4,
+                vy:Math.sin(angle)*4,
+                life:130
+            });
+
+            e.shootTimer=1600+Math.random()*1000;
+        }
+    });
+
+    // Enemy projectiles
+    enemyBullets.forEach(b=>{
+        b.x+=b.vx*dt*60;
+        b.y+=b.vy*dt*60;
+        b.life-=dt*60;
+
+        if (Math.hypot(player.x-b.x,player.y-b.y)<player.radius+5) {
+            b.life=0;
+            damagePlayer(5);
+        }
+    });
+
+    enemyBullets=enemyBullets.filter(b=>b.life>0);
+
+    // Elimination rewards
+    let before=enemies.length;
+
+    enemies=enemies.filter(e=>{
+        if(e.hp<=0) {
+            eliminated++;
+            coins+=50;
+            save();
+            return false;
+        }
+        return true;
+    });
+
+    updateHUD();
+
+    if (enemies.length===0) {
+        endGame(true);
+    }
+}
+
+// MAIN LOOP
+
+function loop(now) {
+    if (!playing) return;
+
+    let dt=Math.min((now-lastFrame)/1000,0.04);
+    lastFrame=now;
+
+    update(dt);
+    render();
+
+    if (playing) {
+        requestAnimationFrame(loop);
+    }
+}
+
+// START
+updateCoins();
+mainMenu();
+
+</script>
+
+</body>
+</html>
